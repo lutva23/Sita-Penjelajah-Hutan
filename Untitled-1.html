@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tanjung Puting The Explorer — Sita Si Penjelajah Hutan</title>
+  <style>
+    :root{--bg:#c8f0d6;--panel:#ffffffcc;--accent:#2e8b57;--accent2:#f4a261}
+    *{box-sizing:border-box;font-family: 'Segoe UI', Roboto, Arial, sans-serif}
+    body{margin:0;background:linear-gradient(#bdeecf,#8dd7b2);min-height:100vh;display:flex;flex-direction:column}
+    header{background:linear-gradient(#2e8b57,#1f6b45);color:white;padding:14px 18px;display:flex;align-items:center;gap:12px}
+    header h1{font-size:20px;margin:0}
+    #topbar{margin-left:auto;display:flex;gap:8px;align-items:center}
+    .chip{background:#fff2;padding:6px 10px;border-radius:12px;background:rgba(255,255,255,0.15)}
+
+    main{flex:1;display:flex;gap:16px;padding:16px}
+    /* left: map & scene */
+    #left{flex:2;background:var(--panel);border-radius:12px;padding:12px;box-shadow:0 6px 18px rgba(0,0,0,0.08);min-height:60vh}
+    #map{background:linear-gradient(#bfe6ff,#9de3ff);height:200px;border-radius:10px;padding:12px;position:relative;overflow:hidden}
+    .zone{position:absolute;border-radius:10px;cursor:pointer;transition:transform .18s}
+    .zone:hover{transform:scale(1.03)}
+    /* three zones */
+    #zone-sungai{left:8%;top:18%;width:40%;height:70%;background:linear-gradient(#9fe7ff,#67d3ff);box-shadow:inset 0 0 0 3px rgba(255,255,255,0.08)}
+    #zone-lantai{left:42%;top:48%;width:56%;height:46%;background:linear-gradient(#d1f1c9,#9fe7a6)}
+    #zone-kanopi{left:18%;top:-6%;width:64%;height:46%;background:linear-gradient(#e9f6d8,#bfeec9)}
+
+    #scene{margin-top:12px;border-radius:10px;background:linear-gradient(#e6f8ef,#d9fff0);height:320px;padding:12px;position:relative}
+    /* Sita character */
+    #sita{position:absolute;left:20px;bottom:16px;width:120px;cursor:pointer;transition:left .3s, bottom .3s}
+    #sita .face{background:linear-gradient(#ffd59b,#ffb86b);width:84px;height:84px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 12px rgba(0,0,0,0.12)}
+    #sita .body{margin-top:6px}
+
+    /* right: controls */
+    #right{flex:1;background:var(--panel);border-radius:12px;padding:12px;box-shadow:0 6px 18px rgba(0,0,0,0.06)}
+    .card{background:white;border-radius:10px;padding:10px;margin-bottom:12px}
+
+    #progressBar{height:18px;background:#eee;border-radius:18px;overflow:hidden}
+    #progressFill{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),#4bb77b)}
+
+    .btn{display:inline-block;padding:8px 10px;border-radius:8px;background:var(--accent);color:white;text-decoration:none;cursor:pointer;border:none}
+    .btn-secondary{background:#fff;color:var(--accent);border:2px solid var(--accent)}
+
+    /* modal */
+    .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.45);z-index:50}
+    .modal .box{width:min(720px,94%);background:white;padding:16px;border-radius:12px}
+
+    /* game area */
+    .game-grid{display:flex;gap:12px;flex-wrap:wrap}
+    .card-item{background:#fafafa;padding:10px;border-radius:10px;min-width:120px;text-align:center;cursor:grab}
+    .badge{display:inline-block;padding:6px 8px;border-radius:8px;background:gold;color:#3b2a00;font-weight:700}
+
+    footer{padding:10px 18px;background:transparent;text-align:center}
+
+    /* responsive */
+    @media(max-width:900px){main{flex-direction:column}#left,#right{width:100%}}
+  </style>
+</head>
+<body>
+  <header>
+    <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='42' height='42'><rect rx='8' width='42' height='42' fill='%232e8b57'/><text x='50%' y='57%' alignment-baseline='middle' text-anchor='middle' font-size='20' fill='white' font-family='Segoe UI'>S</text></svg>" alt="logo" style="width:42px;height:42px;border-radius:8px;" />
+    <h1>Tanjung Puting The Explorer — Sita Si Penjelajah Hutan</h1>
+    <div id="topbar">
+      <div class="chip">Skor: <strong id="score">0</strong></div>
+      <div class="chip">Level: <strong id="level">1</strong></div>
+      <div class="chip">Lencana: <span id="badges">—</span></div>
+    </div>
+  </header>
+
+  <main>
+    <section id="left">
+      <div id="map" aria-label="Peta Hutan" role="region">
+        <div id="zone-sungai" class="zone" data-zone="sungai" title="Sungai — Temukan kehidupan air"> 
+          <svg width="100%" height="100%" viewBox="0 0 200 120" preserveAspectRatio="none" style="opacity:0.9"><path d="M0,70 C40,90 80,40 140,60 170,70 200,50 200,50 L200,120 L0,120 Z" fill="#4fb3ff"/></svg>
+        </div>
+        <div id="zone-lantai" class="zone" data-zone="lantai" title="Lantai Hutan — Temukan tumbuhan & serangga">
+          <svg width="100%" height="100%" viewBox="0 0 200 120" preserveAspectRatio="none"><rect x="0" y="0" width="200" height="120" fill="#9fe7a6"/></svg>
+        </div>
+        <div id="zone-kanopi" class="zone" data-zone="kanopi" title="Kanopi — Cari burung & buah"> 
+          <svg width="100%" height="100%" viewBox="0 0 200 120" preserveAspectRatio="none"><rect x="0" y="0" width="200" height="120" fill="#c9f0d1"/></svg>
+        </div>
+      </div>
+
+      <div id="scene">
+        <!-- Sita character simple design -->
+        <div id="sita" role="button" tabindex="0" aria-label="Sita Si Penjelajah">
+          <div class="face" style="width:84px;height:84px;border:4px solid #fff;display:inline-block;vertical-align:top;">
+            <svg viewBox="0 0 120 120" width="84" height="84" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="60" cy="60" r="40" fill="#ffd59b"/>
+              <circle cx="50" cy="55" r="5" fill="#333"/>
+              <circle cx="70" cy="55" r="5" fill="#333"/>
+              <path d="M45 70 Q60 78 75 70" stroke="#a64a2a" stroke-width="3" fill="none" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="body"> 
+            <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='48'><rect rx='10' x='0' y='0' width='120' height='48' fill='%23ffb86b'/></svg>" alt="sita-body" style="width:120px;margin-top:8px;"/>
+          </div>
+        </div>
+
+        <!-- clickable objects as icons -->
+        <div id="objects" style="position:absolute;right:20px;top:18px;width:220px;display:flex;flex-direction:column;gap:10px">
+          <button class="btn" id="btnFoodChain">Permainan Rantai Makanan</button>
+          <button class="btn" id="btnIdentify">Kuis Identifikasi</button>
+          <button class="btn" id="btnCleanup">Tantangan Kons ervasi (Bersihkan)</button>
+        </div>
+      </div>
+    </section>
+
+    <aside id="right">
+      <div class="card">
+        <h3>Tujuan Pembelajaran</h3>
+        <ul>
+          <li>Kenali komponen biotik & abiotik</li>
+          <li>Pahami rantai makanan sederhana</li>
+          <li>Belajar praktik konservasi sederhana</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>Progres</h3>
+        <div id="progressBar"><div id="progressFill"></div></div>
+        <p style="font-size:13px;margin-top:8px">Selesaikan misi untuk mendapatkan lencana.</p>
+      </div>
+
+      <div class="card">
+        <h3>Instruksi Cepat</h3>
+        <ol style="padding-left:18px;margin:0">
+          <li>Klik area peta untuk berpindah.</li>
+          <li>Pilih permainan di scene untuk memulai misi.</li>
+          <li>Kumpulkan poin & dapatkan lencana!</li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <h3>Suara & Narasi</h3>
+        <button class="btn-secondary" id="btnNarration">Putar Narasi Sita</button>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    <small>Dirancang untuk anak usia 5–10 tahun — Konten edukasi dan permainan sederhana.</small>
+  </footer>
+
+  <!-- modal / panels -->
+  <div id="modal" class="modal" role="dialog" aria-hidden="true">
+    <div class="box" id="modalBox"></div>
+  </div>
+
+  <template id="infoTemplate">
+    <div>
+      <h2 id="infoTitle"></h2>
+      <p id="infoBody"></p>
+      <div style="text-align:right;margin-top:12px"><button class="btn" id="closeInfo">Tutup</button></div>
+    </div>
+  </template>
+
+  <!-- simple audio using WebAudio synthesized beep for events -->
+  <script>
+    // App state
+    const state = {score:0,level:1,badges:[],progress:0}
+
+    // Utilities to update UI
+    function setScore(v){state.score=v;document.getElementById('score').innerText=v}
+    function addScore(n=10){setScore(state.score + n);updateProgress(n)}
+    function updateProgress(n){state.progress = Math.min(100, state.progress + n); document.getElementById('progressFill').style.width = state.progress + '%'; if(state.progress>=100) earnBadge('Ahli Hutan')}
+    function setLevel(l){state.level=l;document.getElementById('level').innerText=l}
+    function earnBadge(name){if(!state.badges.includes(name)){state.badges.push(name);document.getElementById('badges').innerHTML = state.badges.map(b=>' <span class="badge">'+b+'</span>').join(' '); alert('Selamat! Anda mendapatkan lencana: '+name)}}
+
+    // Modal helper
+    const modal = document.getElementById('modal'); const modalBox = document.getElementById('modalBox');
+    function showModal(contentHtml){modalBox.innerHTML = contentHtml; modal.style.display='flex'; modal.setAttribute('aria-hidden','false')}
+    function closeModal(){modal.style.display='none'; modalBox.innerHTML=''; modal.setAttribute('aria-hidden','true')}
+    modal.addEventListener('click', (e)=>{ if(e.target===modal) closeModal(); })
+
+    // Zones click — move Sita and show info
+    document.querySelectorAll('.zone').forEach(z=>z.addEventListener('click', ()=>{ const zone = z.dataset.zone; moveSitaToZone(zone); showZoneIntro(zone)}))
+
+    function moveSitaToZone(zone){ const sita = document.getElementById('sita'); if(zone==='sungai'){sita.style.left='22%';sita.style.bottom='12%'} if(zone==='lantai'){sita.style.left='50%';sita.style.bottom='18%'} if(zone==='kanopi'){sita.style.left='66%';sita.style.bottom='36%'} }
+
+    function showZoneIntro(zone){ let title=''; let body=''; if(zone==='sungai'){title='Sungai: Kehidupan di Air'; body='Di sungai hidup banyak organisme: ikan, udang, katak, dan tumbuhan air. Ayo pelajari siapa pemangsa dan siapa yang dimangsa!'}
+      if(zone==='lantai'){title='Lantai Hutan: Tumbuhan & Serangga'; body='Di lantai hutan terdapat tumbuhan, jamur, serangga, dan hewan kecil. Banyak siklus penting terjadi di sini.'}
+      if(zone==='kanopi'){title='Kanopi: Rumah bagi Burung & Buah'; body='Kanopi adalah bagian atas pohon—tempat tinggal burung, monyet, dan banyak buah yang jadi makanan.'}
+      showInfoModal(title,body)
+    }
+
+    function showInfoModal(title,body){ const tpl = document.getElementById('infoTemplate'); const clone = tpl.content.cloneNode(true); clone.getElementById('infoTitle').innerText = title; clone.getElementById('infoBody').innerText = body; clone.getElementById('closeInfo').addEventListener('click', closeModal); showModal(''+(new XMLSerializer()).serializeToString(clone.firstElementChild)) }
+
+    // Buttons for games
+    document.getElementById('btnFoodChain').addEventListener('click', startFoodChain)
+    document.getElementById('btnIdentify').addEventListener('click', startIdentifyQuiz)
+    document.getElementById('btnCleanup').addEventListener('click', startCleanup)
+
+    // Narration via simple speech synthesis
+    document.getElementById('btnNarration').addEventListener('click', ()=>{
+      const ut = new SpeechSynthesisUtterance('Hai! Aku Sita, Penjelajah Hutan. Ayo kita belajar tentang hutan dan bagaimana menjaganya. Klik area peta untuk pindah, lalu pilih misi!'); ut.lang='id-ID'; speechSynthesis.speak(ut);
+    })
+
+    // Mini-game 1: Food chain drag-and-drop (simplified)
+    function startFoodChain(){
+      setLevel(1)
+      const html = `<h2>Rantai Makanan</h2>
+        <p>Susun urutan: siapa yang dimakan oleh siapa. Tarik kartu ke kolom yang benar: <strong>Produsen → Konsumen → Pemangsa</strong>.</p>
+        <div style="display:flex;gap:12px;margin-top:10px">
+          <div style="flex:1">
+            <div id="cards" style="display:flex;flex-direction:column;gap:8px"></div>
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column;gap:8px">
+            <div style="border:2px dashed #ccc;padding:8px;border-radius:8px" data-target="produsen">Produsen</div>
+            <div style="border:2px dashed #ccc;padding:8px;border-radius:8px" data-target="konsumen">Konsumen</div>
+            <div style="border:2px dashed #ccc;padding:8px;border-radius:8px" data-target="pemangsa">Pemangsa</div>
+          </div>
+        </div>
+        <div style="text-align:right;margin-top:12px"><button class="btn" id="finishFood">Selesai</button> <button class="btn-secondary" id="closeBtn">Tutup</button></div>`
+
+      showModal(html)
+      // create cards
+      const cards = [{id:'padi',label:'Tumbuhan Air (Produsen)',type:'produsen'},{id:'belalang',label:'Belalang (Konsumen)',type:'konsumen'},{id:'burung',label:'Burung Pemakan Serangga (Pemangsa)',type:'pemangsa'}]
+      const cardsDiv = document.getElementById('cards')
+      cards.forEach(c=>{ const el = document.createElement('div'); el.className='card-item'; el.draggable=true; el.id='card-'+c.id; el.innerText=c.label; el.dataset.type=c.type; el.addEventListener('dragstart', e=>e.dataTransfer.setData('text/plain', c.id)); cardsDiv.appendChild(el) })
+      document.querySelectorAll('[data-target]').forEach(t=>{
+        t.addEventListener('dragover', e=>e.preventDefault()); t.addEventListener('drop', e=>{ e.preventDefault(); const id = e.dataTransfer.getData('text/plain'); const card = document.getElementById('card-'+id); if(card) t.appendChild(card); })
+      })
+      document.getElementById('finishFood').addEventListener('click', ()=>{
+        // check correct placement
+        const check = cards.every(c=>{
+          const container = document.querySelector('[data-target].'+c.type)
+          // simpler: check if card parent has data-target matching type
+          const cardEl = document.getElementById('card-'+c.id)
+          if(!cardEl) return false
+          const parent = cardEl.parentElement
+          return parent && parent.dataset && parent.dataset.target === c.type
+        })
+        // Actually our containers didn't get classes; instead check ancestors
+        const placedOK = cards.every(c=>{ const cardEl = document.getElementById('card-'+c.id); if(!cardEl) return false; let p = cardEl.parentElement; while(p && !p.dataset.target) p = p.parentElement; return p && p.dataset && p.dataset.target===c.type })
+        if(placedOK){ addScore(30); updateProgress(30); closeModal(); alert('Bagus! Rantai makanan benar. +30 poin.'); } else { alert('Sepertinya masih ada yang salah. Periksa kembali urutan.'); }
+      })
+      document.getElementById('closeBtn').addEventListener('click', closeModal)
+    }
+
+    // Mini-game 2: Identify quiz (multiple choice)
+    function startIdentifyQuiz(){ setLevel(2)
+      const quiz = [
+        {q:'Apa nama tumbuhan besar yang menghasilkan buah tropis dan sering menjadi tempat hewan?', opts:['Pohon Rafflesia','Pohon Buah','Jamur Besar'], a:1, info:'Pohon besar yang menghasilkan buah adalah rumah bagi banyak hewan.'},
+        {q:'Hewan mana yang biasanya hidup di kanopi?', opts:['Ikan','Burung','Cacing'], a:1, info:'Burung banyak ditemukan di kanopi karena terdapat banyak buah & sarang.'}
+      ]
+      let idx=0; let correct=0
+      function showQ(){ const item = quiz[idx]; const html = `<h2>Kuis Identifikasi</h2><p>${item.q}</p><div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">${item.opts.map((o,i)=>`<button class="btn" data-ans="${i}">${o}</button>`).join('')}</div><div style="text-align:right;margin-top:12px"><button class="btn-secondary" id="closeBtn">Tutup</button></div>`; showModal(html); document.querySelectorAll('.btn[data-ans]').forEach(b=>b.addEventListener('click', ()=>{ const sel = Number(b.dataset.ans); if(sel===item.a){ correct++; addScore(15); alert('Betul!\n'+item.info)} else alert('Belum tepat. Coba misi lain untuk belajar lagi.'); idx++; if(idx<quiz.length) showQ(); else { closeModal(); alert('Kuis selesai. Jawaban benar: '+correct+'/'+quiz.length); if(correct===quiz.length) earnBadge('Pengamat') } }))
+      document.getElementById('closeBtn')?.addEventListener('click', closeModal)
+      }
+      showQ()
+    }
+
+    // Mini-game 3: Cleanup drag-and-drop
+    function startCleanup(){ setLevel(3)
+      const html = `<h2>Tantangan Bersih-bersih</h2><p>Seret sampah ke tempat sampah yang sesuai. (Klik & seret)</p>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <div style="flex:1">
+            <div id="trashPool" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+          </div>
+          <div style="width:160px;display:flex;flex-direction:column;gap:8px">
+            <div class="card-item" data-bin="organik">Tempat Sampah Organik</div>
+            <div class="card-item" data-bin="anorganik">Tempat Sampah Anorganik</div>
+          </div>
+        </div>
+        <div style="text-align:right;margin-top:12px"><button class="btn" id="finishClean">Selesai</button> <button class="btn-secondary" id="closeBtn">Tutup</button></div>`
+      showModal(html)
+      const items = [{id:'botol',label:'Botol Plastik',bin:'anorganik'},{id:'sisa',label:'Sisa Buah',bin:'organik'},{id:'kantong',label:'Kantong Plastik',bin:'anorganik'}]
+      const pool = document.getElementById('trashPool')
+      items.forEach(it=>{ const el=document.createElement('div'); el.className='card-item'; el.draggable=true; el.id='t-'+it.id; el.innerText=it.label; el.dataset.bin=it.bin; el.addEventListener('dragstart', e=>e.dataTransfer.setData('text/plain', it.id)); pool.appendChild(el) })
+      document.querySelectorAll('[data-bin]').forEach(bin=>{ bin.addEventListener('dragover', e=>e.preventDefault()); bin.addEventListener('drop', e=>{ e.preventDefault(); const id = e.dataTransfer.getData('text/plain'); const el = document.getElementById('t-'+id); if(el) bin.appendChild(el); }) })
+      document.getElementById('finishClean').addEventListener('click', ()=>{
+        const placedCorrect = items.every(it=>{ const el = document.getElementById('t-'+it.id); if(!el) return false; let p = el.parentElement; while(p && !p.dataset.bin) p=p.parentElement; return p && p.dataset && p.dataset.bin === it.bin })
+        if(placedCorrect){ addScore(25); earnBadge('Penjaga Hutan'); closeModal(); alert('Hebat! Sampah diklasifikasikan dengan benar. +25 poin') } else alert('Masih ada yang salah, coba lagi!')
+      })
+      document.getElementById('closeBtn').addEventListener('click', closeModal)
+    }
+
+    // Simple persistence: save score in localStorage
+    function saveState(){ localStorage.setItem('tp_state', JSON.stringify(state)) }
+    function loadState(){ const s = localStorage.getItem('tp_state'); if(s){ try{ const p = JSON.parse(s); state.score=p.score||0; state.level=p.level||1; state.badges=p.badges||[]; state.progress=p.progress||0; document.getElementById('score').innerText = state.score; document.getElementById('level').innerText = state.level; document.getElementById('badges').innerHTML = state.badges.map(b=>' <span class="badge">'+b+'</span>').join(' '); document.getElementById('progressFill').style.width = state.progress + '%'; }catch(e){} }
+    }
+    window.addEventListener('beforeunload', saveState)
+    loadState()
+
+    // Accessibility: keyboard to move Sita
+    const sita = document.getElementById('sita'); sita.addEventListener('keydown', (e)=>{ if(e.key==='ArrowRight'){ sita.style.left = (parseFloat(getComputedStyle(sita).left) + 50)+'px' } if(e.key==='ArrowLeft'){ sita.style.left = (parseFloat(getComputedStyle(sita).left) - 50)+'px' } })
+
+    // small helper: play beep using WebAudio
+    function beep(freq=440,duration=0.08){ try{ const ctx=new (window.AudioContext||window.webkitAudioContext)(); const o=ctx.createOscillator(); const g=ctx.createGain(); o.connect(g); g.connect(ctx.destination); o.frequency.value=freq; o.start(); g.gain.value=0.05; setTimeout(()=>{ o.stop(); ctx.close(); }, duration*1000); }catch(e){}
+    }
+
+    // initial hint narration on first load
+    if(!localStorage.getItem('tp_seen_intro')){
+      setTimeout(()=>{ const ut = new SpeechSynthesisUtterance('Selamat datang di Tanjung Puting The Explorer! Klik area peta untuk berpindah. Pilih misi dan bantu Sita menjaga hutan. Selamat belajar!'); ut.lang='id-ID'; speechSynthesis.speak(ut); localStorage.setItem('tp_seen_intro','1') }, 600)
+    }
+
+  </script>
+</body>
+</html>
